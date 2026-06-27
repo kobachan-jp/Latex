@@ -4,6 +4,7 @@
 \usepackage{amsfonts}
 \usepackage{graphicx}
 \usepackage{luatexja} 
+\usepackage{luatexja-fontspec}
 \usepackage{comment}
 \usepackage{bm}
 \usepackage{setspace}
@@ -32,392 +33,547 @@
 \author{明治大学大学院\ 理工学研究科\ 情報科学専攻\ M1\ 小林紹子} % 必要に応じて変更・削除
 \date{\today}
 
-\begin{frame}[plain]
-  \titlepage
-\end{frame}
+% ---------- タイトル ----------
+\frame{\titlepage}
 
-\end{document}
-
+% ---------- 目次 ----------
 \begin{frame}{目次}
-  % セクションは標準の番号付け
-  \setbeamertemplate{section in toc}[sections numbered]
-  
-  % サブセクションを「親番号.子番号」にカスタマイズ
-  \setbeamertemplate{subsection in toc}{%
-    \leavevmode\leftskip=3em% 左側のインデント（下げ幅）
-    \inserttocsectionnumber.\inserttocsubsectionnumber% 「3.1」の部分
-    \hspace{1em}% 番号とタイトルの間のスペース
-    \inserttocsubsection\par
-  }
-  
-  \tableofcontents
+\tableofcontents
+\end{frame}
+% =========================
+\section{Introduction：アンサンブル学習とは}
+% =========================
+
+\begin{frame}{アンサンブル学習とは}
+\textbf{アンサンブル学習}：\\
+識別器を複数組み合わせ,それらの結果を統合することで,個々の性能を向上させる方法.\\
+今回は識別問題だが,アンサンブル学習の考え方はそのまま回帰問題にも適用可能.\\
+\vspace{1em}
+    \begin{figure}
+    \centering
+    \includegraphics[height=0.5\textheight]{10_1.png}
+    \caption*{図10.1\ アンサンブル学習の考え方}
+    \end{figure}
 \end{frame}
 
-\section{はじめに}
-\begin{frame}{はじめに}
-	\begin{itemize}
-		\setlength{\parskip}{1em}
-		\item グラフ理論\cite{wilson1979introduction}は,ディペンダブルコンピューティング分野における信頼性解析など,多くの分野で基礎理論として用いられる.
-		\item 一般に,解くことが困難な問題であっても,対象となるグラフが木構造であれば,容易に解けることが知られている.
-		\item 木分解,木幅はグラフ理論やアルゴリズム設計で重要な概念である.
-		\item 木分解・木幅の認知度が低い原因
-		
-		      \begin{itemize}
-			      \setlength{\parskip}{0.5em}
-			      \item 理解が難しい（定義が具体的にイメージしにくい, 木分解の構築の難しさ）.
-			      \item 日本語で学べる教材や可視化・インタラクティブな教材が少ない.
-		      \end{itemize}
-		\item \textbf{\Rightarrow 木幅や木分解の定義理解を促進する学習システムを開発}
-	\end{itemize}
+\section{10.1\ なぜ性能が向上するのか}
 
-
+\begin{frame}{10.1\ なぜ性能が向上するのか}
+    \centering
+    \textbf{\color{red}\Large アンサンブル学習　＝　「三人寄れば文殊の知恵」}\\
+    \begin{figure}
+        \centering
+        \includegraphics[height= 0.6\textheight]{think.png}
+    \end{figure}
 \end{frame}
 
-
-
-
-
-\section{木と閉路}
-\begin{frame}{木と閉路}
-	\begin{columns}
-		\begin{column}{0.58\textwidth}
-			\begin{itemize}
-				\setlength{\parskip}{0.5em}
-				\item 閉路：\\始点と終点が一致し,それ以外の頂点を重複せずに通る道.
-				\item 木：\\閉路を含まず,連結である無向グラフ\cite{wilson1979introduction}.
-				\item 木の特徴
-				      \begin{itemize}
-					      \setlength{\parskip}{0.5em}
-					      \item 任意の2頂点間にただ一つの単純路が存在\cite{bondy1976graph}.
-					      \item 任意の辺を一つ削除すると,木は複数の連結成分に分裂.
-				      \end{itemize}
-			\end{itemize}
-		\end{column}
-		\begin{column}{0.48\textwidth}
-			\begin{figure}
-				\includegraphics[scale = 0.4]{tree.png}
-				\caption{木と閉路}
-				\vspace{1.5em}
-				\includegraphics[scale = 0.45]{tree_instruction.png}
-				\caption{木構造の用語}
-			\end{figure}
-		\end{column}
-	\end{columns}
-
+\begin{frame}{検証}
+    \textbf{仮定}\\
+    \begin{itemize}
+        \item 同じデータを用いて,異なる識別器を$L$個作成.
+        \item 識別器の誤り率$\epsilon$は全て等しい.（誤り率\ =\ 1 - 正解率）
+        \item その誤りは独立である.\\
+              ＝ 評価用のデータそれぞれに対して,それぞれの識別器が誤る確率が独立.\\
+              ＝ 多くの識別が一緒に誤ってしまうデータはない.
+    \end{itemize}
+    \vspace{1em}
+    この仮定で,この識別器集合にある評価データを与えた場合.\\
+    識別器が誤る数が$m$個になる確率は二項分布$B(m;\epsilon,L)$は以下のようになる.
+    \begin{equation}
+        B(m;\epsilon,L) = {}_L\mathrm{C}_m\epsilon^m (1-\epsilon)^{L-m}
+        \tag{10.1}
+    \end{equation}
 \end{frame}
 
-\begin{frame}{木構造はなぜ扱いやすいか}
-\begin{itemize}
-  \setlength{\parskip}{0.5em}
+\begin{frame}{識別器の個数$L=11$,\ 誤り率$\epsilon=0.2$の場合}
+    識別器の個数$L=11$,\ 誤り率$\epsilon=0.2$の場合のグラフ
+    \begin{columns}
+        \begin{column}{0.6\textwidth}
+            \begin{figure}
+        \includegraphics[scale = 0.35]{10_2.png}
+        \caption*{図10.2　$m$個の識別器が誤る確率}
+    \end{figure}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item 全体として誤った判定をする確率\\
+                    \quad ＝6個以上の識別器が誤る確率
+                \item 左の表より,約1.2％となる.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
 
-  \item 木は閉路を持たず，構造が単純.
-  \item 頂点や辺を削除すると，自然にグラフが分割される.
-  \item \Rightarrow 再帰構造を持ち，動的計画法が適用しやすい.
+\begin{frame}{理論上と現実の違い}
+    \begin{itemize}
+        \setlength{\itemsep}{5mm}
+        \item \textbf{理論上}：\\個々の識別器は誤り率20％の性能.\\
+        \Rightarrow それでも異なる識別器を11個集めれば誤り率1.2％の識別器ができる.\\
+        \item \textbf{現実}：\\誤りが「独立である」ということが難しいため,うまくいかない.\\
+              例）境界線付近にあるデータでは,多くの識別器が誤った結果を出す.\\
+              \rightarrow 多数決による誤りの減少が見込めない.\\
+    \end{itemize}
+    \centering
+    独立な識別器を作る工夫が必要となる.
+\end{frame}
+% =========================
+\section{10.2 バギング（bagging）}
+% =========================
+\end{document}
+\begin{frame}{CART（classification and regression tree）}
+    \textbf{CART（classification and regression tree）}\\
+    木構造を二分木に限定し, 分類基準として\textbf{ジニ不純度（Gini impurity）}を用いた決定木.\\
+    \vspace{2em}
+    \textbf{ジニ不純度（Gini impurity）}\\
+    データセットの不純度（多様性）を測る指標.\\
+    不純度（高）\Rightarrow データセットは複数のクラスに均等に分布.\\
+    不純度（低）\Rightarrow データセットは一つのクラスに偏っている.\\
+    \vspace{0.5em}
+    不純度G：
+   \begin{equation}
+G = 1 - \sum_{j=1}^{c} N(j)^2
+\tag{6.12}
+\end{equation}
+    $N(j)$：データ中のクラス$j$の割合
 
-  \item 一方，一般のグラフは閉路を含み，
-        木と同様のアルゴリズムの適用は困難.
-
-\vspace{0.7em}
-\end{itemize}
-		\centering
-	  \textbf{一般グラフを「木に近い構造」として扱う枠組み \quad \Rrightarrow \quad \color{blue}{木分解}}\cite{robertson1986graph}\\
     
-  
-\vspace{0.7em}
-\small
-\begin{itemize}
-  \setlength{\parskip}{0.5em}
-    \item \textbf{起源}: 1976年に \alert{Halin} が \alert{$S$-functions} を定義\cite{halin1976s}．無限グラフの端を分離する構造として，現在の木分解と実質的に同等の概念を初めて提唱．
-    \item \textbf{確立}: 1986年に \alert{Robertson \& Seymour} が \alert{木分解} として再定義．グラフ・マイナー定理の証明に導入し，同時にNP困難な問題へのアルゴリズム的有用性を確立．
-\end{itemize}
-\vfill
-\raggedright
-{\scriptsize [7] N. Robertson and P. D. Seymour, ``Graph minors. II. Algorithmic aspects of tree-width,'' \textit{Journal of Algorithms}, vol. 7, no. 3, pp. 309--322, 1986.}
+    
 \end{frame}
 
-\section{木分解（tree decomposition）}
-\begin{frame}{木分解（tree decomposition）とは}
-	\textbf{木分解：}
-	\\一般のグラフの頂点集合を部分集合の集まりとして分割し,木構造で表現する.
-\vspace{1em}
-\begin{block}{木分解の定義}
-グラフ $G=(V,E)$ に対し，
-木 $T=(I,F)$ とバッグと呼ばれる部分集合 $\{X_i \mid i\in I\}$ が
-次を満たすとき，これを\textbf{木分解}という\cite{robertson1986graph}．
-\vspace{1em}
-\begin{itemize}
-  \setlength{\leftskip}{2em}
-  \setlength{\parskip}{0.4em}
-  \item[(TD1)] すべての頂点はどこかのバッグに含まれる.
-  \item[(TD2)] すべての辺の両端は同じバッグに含まれる.
-  \item[(TD3)] 同じ頂点を含むバッグは木 $T$ 上で連結である.
-\end{itemize}
-\vspace{1.5em}
-\end{block}
-\end{frame}
+\begin{frame}{不純度の計算例}
 
-\begin{frame}{木分解の例}
-	\begin{block}{}
-	\begin{itemize}
-		\setlength{\leftskip}{1em}
-    \setlength{\parskip}{0.2em}
-	\footnotesize{
-  \item[(TD1)] すべての頂点はどこかのバッグに含まれる. 
-  \item[(TD2)] すべての辺の両端は同じバッグに含まれる. 
-  \item[(TD3)] 同じ頂点を含むバッグは木 $T$ 上で連結である.（点線）
-  }
-\end{itemize}
-	\end{block}
-	\begin{columns}
-  \begin{column}{0.45\textwidth}
-    \begin{figure}
-      \centering
-      \includegraphics[height=0.6\textheight]{5-nodes-tree-diagrams.png}
-      \caption{例}
-			\label{5-nodes-graph}
-    \end{figure}
-  \end{column}
+\begin{columns}
 
-  \begin{column}{0.55\textwidth}
-    \begin{figure}
-      \centering
-      \includegraphics[height=0.6\textheight]{tree-decomposition-rule.png}
-      \caption{左図のグラフの木分解の例}
-			\label{5-nodes-tree-decomposition}
-    \end{figure}
-	\end{column}
-	\end{columns}
-\end{frame}
+% ---------------- 左側 ----------------
+\begin{column}{0.45\textwidth}
 
-\section{木幅（treewidth）}
-\begin{frame}{木幅（treewidth）とは}
-\begin{itemize}
-  \setlength{\parskip}{0.5em}
-  \item 木分解において重要なのは「部分集合の大きさ」＝「バッグに入れた頂点の個数」.
-  \item この大きさを「幅（width）」という.
-  \item バッグが小さいほど，木に近い構造を持つと考えられる.
-\end{itemize}
+\begin{table}
+\centering
+犬と猫のデータセット
+\begin{tabular}{c|c}
+\hline
+データ番号 & クラス \\
+\hline
+1 & 犬 \\
+2 & 猫 \\
+3 & 犬 \\
+4 & 猫 \\
+5 & 猫 \\
+6 & 猫 \\
+7 & 犬 \\
+8 & 猫 \\
+9 & 猫 \\
+10 & 猫 \\
+\hline
+\end{tabular}
+\end{table}
 
-\vspace{1em}
+\end{column}
 
-\begin{block}{木分解の幅の定義}
+% ---------------- 右側 ----------------
+\begin{column}{0.55\textwidth}
+
+犬：3匹, 猫：7匹
+
 \[
-\max_{i\in I} (|X_i|-1)
+N(\mathrm{dog}) = \frac{3}{10},　　
+N(\mathrm{cat}) = \frac{7}{10}
 \]
 
-\end{block}
+\begin{align*}
+G &= 1 -
+\left(
+\left(\frac{3}{10}\right)^2
++
+\left(\frac{7}{10}\right)^2
+\right)
+\\
+&= 0.42
+\end{align*}
 
-\vspace{1em}
-\begin{block}{木幅の定義}
-	\centering
-すべての場合における木分解の幅の最小値.（※木の木幅は1）
-\end{block}
+\end{column}
+
+\end{columns}
+
 \end{frame}
 
-\begin{frame}{木分解と木幅の例}
-\begin{columns}
-  \begin{column}{0.45\textwidth}
-    \begin{figure}
-      \centering
-      \includegraphics[height=0.6\textheight]{5-nodes-tree-diagrams.png}
-      \caption*{例（再掲）}
-    \end{figure}
-  \end{column}
+\begin{frame}{CARTにおけるノード選択}
 
-  \begin{column}{0.55\textwidth}
-    \begin{figure}
-      \centering
-      \includegraphics[height=0.6\textheight]{tree-decomposition-rule.png}
-      \caption*{左図のグラフの木分解の例（再掲）}
-    \end{figure}
+\begin{itemize}
+    \item 不純度の改善度 $\Delta G$ が最大となるノードを選択.
+    \item これを再帰的に繰り返す.
+\end{itemize}
 
+\vspace{5mm}
+
+改善度$\Delta G$：
+\begin{align}
+\Delta G(D)
+&= G(D) - P_L \cdot G(D_L) - P_R \cdot G(D_R)
+\tag{6.13}
+\end{align}
+\vspace{3mm}
+
+\begin{itemize}
+    \item $D$：あるノードに属するデータの全体
+    \item $D_L$ ：左の部分木のデータの全体,\quad $D_R$ ：右の部分木のデータの全体
+    \item $P_L$ ：$D_L$に属するデータ数の割合,\quad $P_R$ ：$D_R$に属するデータ数の割合
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{改善度の計算例}
+    \vspace{1em}
+    % ----- 1ページ目：親ノードの計算 -----
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.8\textwidth]{pattern1.png}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.8\textwidth]{pattern2.png}
+        \end{column}
+    \end{columns}
+
+    \vspace{3mm}
+    親ノードの不純度：
+    \[
+    G(D) = 1 - \left( \left(\frac{40}{80}\right)^2 + \left(\frac{40}{80}\right)^2 \right) = 0.5
+    \]
+
+\end{frame}
+
+    % ----- 2ページ目：パターン1の計算 -----
+    \begin{frame}{改善度の計算例（パターン1）}
+        \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.8\textwidth]{pattern1.png}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            $D_L=(30,10) \quad D_R=(10,30) $
+            \[
+            \begin{aligned}
+            G(D_L) &= 1 - \left( \left(\frac{30}{40}\right)^2 + \left(\frac{10}{40}\right)^2 \right) = 0.375 \\
+            G(D_R) &= 1 - \left( \left(\frac{10}{40}\right)^2 + \left(\frac{30}{40}\right)^2 \right) = 0.375
+            \end{aligned}
+            \]
+            
+            \[
+            \begin{aligned}
+            \Delta G(D) &= 0.5 - \frac{40}{80}\times0.375 - \frac{40}{80}\times0.375 \\
+            &= 0.125
+            \end{aligned}
+            \]
+        \end{column}
+    \end{columns}
+\end{frame}
+
+    % ----- 3ページ目：パターン2の計算 -----
+    \begin{frame}{改善度の計算例（パターン2）}
+        \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.8\textwidth]{pattern2.png}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            $D_L=(20,40) \quad D_R=(20,0) $
+            \[
+            \begin{aligned}
+            G(D_L) &= 1 - \left( \left(\frac{20}{60}\right)^2 + \left(\frac{40}{60}\right)^2 \right) = 0.444 \\[2mm]
+            G(D_R) &= 1 - \left( 1^2 + 0^2 \right) = 0
+            \end{aligned}
+            \]
+            \[
+            \begin{aligned}
+            \Delta G(D) &= 0.5 - \frac{60}{80}\times0.444 - \frac{20}{80}\times0 \\
+            &= 0.167
+            \end{aligned}
+            \]
+        \end{column}
+    \end{columns}
+
+結果\\
+パターン1：$\Delta G(D) = 0.125$,\,パターン2：$\Delta G(D) = 0.167$\\
+パターン2が分割の条件として相応しい.
+\end{frame}
+
+\begin{frame}{CARTを回帰問題に用いる場合}
+    分類基準をジニ不純度$G$ではなく,データの散らばり$SS$を用いる.\\
+    $SS$の減り方$\Delta SS$が最大になるものを選ぶ.\\
     \vspace{0.5em}
+    データDの散らばり$SS(D)$：
+    \begin{equation}
+    SS(D) = \sum_{y_i \in D}(y_i -\tilde{y})^2
+\tag{6.14}
+\end{equation}
+$SS$の減り方$\Delta SS$：
+    \begin{align}
+\Delta SS
+&= SS(D) - P_L \cdot SS(D_L) - P_R \cdot SS(D_R)
+\tag{6.15}
+\end{align}
+$\tilde{y}$：$D$に関するデータの平均値\\
+したがって,式(6.14)はデータDの分散なので式(6.15)の基準は,分割後の分散が最小となるような分割を求めている.
+\end{frame}
+
+\section{例題6.4}
+\begin{frame}{例題6.4}
+    例題6.4：WekaのREPTreeを用いてcpu.arffから回帰木を作成せよ．\\
+    \vspace{0.5em}
+    <設定>\quad Classifier：REPTree,\quad Test options：Cross-validation：Folds 209\\
+    \vspace{0.5em}
+    学習結果\\
+    \begin{columns}
+    \begin{column}{0.4\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width =1.1\textwidth]{example_tree.png}
+            \caption{木}
+        \end{figure}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+         \begin{figure}
+        \centering
+        \includegraphics[width = 0.85\textwidth]{result1.png}
+        \caption{学習結果}
+    \end{figure}
+    \end{column}
+\end{columns}
+   
+\end{frame}
+
+\begin{frame}{例題6.4（性能評価）}
+    \begin{columns}
+    \begin{column}{0.5\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width = \textwidth]{linerRegression.png}
+            \caption{線形回帰の性能評価（例題6.1）}
+        \end{figure}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width = \textwidth]{result2.png}
+            \caption{回帰木の性能評価}
+        \end{figure}
+    \end{column}
+\end{columns}
+\end{frame}
+% =========================
+\section{6.7 モデル木}
+% =========================
+\begin{frame}{モデル木}
+    \textbf{モデル木}\\
+    \begin{itemize}
+        \setlength{\itemsep}{5mm}
+        \item 回帰木と線形回帰の双方のよいところをとった方法.
+        \item CARTはリーフの値が定数であったのに対して,モデル木はリーフの値を線形回帰式とする.
+        \item 回帰木と同じ考え方でデータの出力値が近い区間を切り出せる特徴を選び,データを分割.
+        \item 分割後のデータに対して線形回帰式を求める.
+    \end{itemize}
+\end{frame}
+
+\section{例題6.5}
+\begin{frame}{例題6.5}
+    例題6.5：WekaのM5Pアルゴリズムを用いて,cpu.arffからモデル木を作成せよ.\\
+    <設定>\quad Classifier：M5P,\quad Test options：Cross-validation：Folds 209\\
+    学習結果：回帰式はLM1～LM5までの5種類が得られる.
     
-  \end{column}
+    \begin{columns}
+    \begin{column}{0.4\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[height=0.75\textheight]{exsample6_5.png}
+            \caption{学習結果}
+        \end{figure}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+         \begin{figure}
+        \centering
+        \includegraphics[width = 0.8\textwidth]{tree6_5.png}
+        \caption{木}
+    \end{figure}
+    \end{column}
 \end{columns}
-\centering{
-各バッグの大きさ：3\qquad \qquad 幅：$3-1=2$\\
-\Rightarrow 他の木分解も考慮した結果,このグラフの木幅は2となる.
-}
 \end{frame}
 
-\section{木幅学習システムの開発}
-
-\begin{frame}{設計方針}
-
-% ---- このフレーム内だけ色を変更 ----
-\setbeamercolor{block title}{bg=orange!35, fg=black}
-\setbeamercolor{block body}{bg=orange!15, fg=black}
-
-\begin{block}{設計方針}
+\begin{frame}{例題6.5（性能評価の比較）}
+    \begin{columns}
+    \begin{column}{0.35\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width = \textwidth]{linerRegression.png}
+            \caption{線形回帰（例題6.1）}
+        \end{figure}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width = \textwidth]{result2.png}
+            \caption{回帰木（例題6.4）}
+        \end{figure}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+        \begin{figure}
+            \centering
+            \includegraphics[width = \textwidth]{result6_5.png}
+            \caption{モデル木（例題6.5）}
+        \end{figure}
+    \end{column}
+\end{columns}
 \begin{itemize}
-  \setlength{\parskip}{0.6em}
-  \item 木分解の定義や性質を「問題形式」で確認.
-  \item 理解度を即時に確認できる構成.
-  \item 問題の難易度を段階的に上げ，定義理解から応用へ.
-  \item グラフや木構造をインタラクティブに選択可能.
+    \item モデル木は,線形回帰と回帰木のよいところをとったアルゴリズムを用いる.\\
+          $\Longrightarrow$ 他２つに比べてよい値が出ている.
+    \item モデル木の利点：\\
+          特定の要因によって振る舞いが異なるデータを分割.それぞれに対応する規則性を発見し,その分割の要因を木構造で説明できる.\\
+          例：季節によって出力に影響を及ぼす要因が異なるデータ
 \end{itemize}
-\vspace{0.3em}
-\end{block}
+\end{frame}
 
-\vspace{0.5em}
+\section{6.8 まとめ}
 
-\begin{block}{特徴}
+\begin{frame}{6.8 まとめ}
+    \textbf{回帰問題への解法}
+    \begin{itemize}
+        \item 線形回帰
+        \item 回帰木
+        \item 区分線形問題として回帰へアプローチしたモデル木
+    \end{itemize}
+    \vspace{2em}
+    もっと滑らかな非線形関数を用いて回帰式を得たい.\\
+    $\Longrightarrow$データにフィットしすぎる（過学習）.\\
+    \vspace{0.5em}
+    第7章で説明するカーネル法を使って非線形空間に写像したあと,線形回帰を正規化項に入れながら学習するというアプローチが有効となる.
+\end{frame}
+
+\section{演習問題6.4}
+\begin{frame}[fragile]{演習問題6.4}
+    演習問題6.4\\
+    scikit-learnのDecisionTreeRegressorを用いて,bostonデータで回帰木を作成せよ.\\
+    その際,木の大きさを変えて,誤差の変化を観察せよ.\\
+    ※bostonデータは倫理問題で公開停止になったため,推奨されたcalifornia housingデータを使用.\\
+    \scriptsize
+    \vspace{-1em}
+    \begin{verbatim}
+
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import fetch_california_housing
+from sklearn.tree import DecisionTreeRegressor, plot_tree
+
+california = fetch_california_housing(as_frame=True)
+X = california.data
+y = california.target
+
+rt = DecisionTreeRegressor(max_depth=3)
+rt.fit(X, y)
+\end{verbatim}
+\end{frame}
+
+\begin{frame}{演習問題6.4}
+    \begin{columns}
+        \begin{column}{0.35\textwidth}
+\scriptsize
+<California Housing データセット>\\
+\vspace{2mm}
 \begin{itemize}
-  \setlength{\parskip}{0.6em}
-  \item 木分解の構築を直接求めず，定義理解に必要な前提知識を段階的に獲得.
-  \item 木構造の頂点・辺情報を保持するため，グラフを画像でなくツールで生成.
-\end{itemize}
-\vspace{0.3em}
-\end{block}
-
-\end{frame}
-
-\begin{frame}{使用技術と実装状況}
-
-\setbeamercolor{block title}{bg=orange!35, fg=black}
-\setbeamercolor{block body}{bg=orange!15, fg=black}
-
-\begin{columns}[T] % 上揃え
-  % ===== 左カラム =====
-  \begin{column}{0.6\textwidth}
-    \begin{block}{使用技術}
-      \begin{itemize}
-        \setlength{\parskip}{0.3em}
-        \item \textbf{Node.js}：
-              サーバ側でJavaScriptを実行\cite{nodejs}.
-        \item \textbf{TypeScript}：
-              型付けによる安全性向上\cite{TypeScript}.
-        \item \textbf{Next.js / React}：
-              動的で管理しやすいUI構築\cite{Next.js,React/Next.js,React,React2025}.
-        \item \textbf{SQLite + Prisma}：
-              軽量DBとORMによるデータ管理\cite{sqlite,Prisma}.
-        \item \textbf{ReactFlow}：
-              グラフを直感的に描画・操作可能\cite{reactflow}.
-      \end{itemize}
-			\vspace{1em}
-    \end{block}
-  \end{column}
-
-  % ===== 右カラム =====
-  \begin{column}{0.4\textwidth}
-    \begin{block}{実装済み機能}
-      \begin{itemize}
-        \setlength{\parskip}{0.5em}
-        \item 問題提示（○×・入力・選択）
-        \item 解答・正誤判定
-        \item 解説表示
-        \item グラフのインタラクティブ操作
-      \end{itemize}
-			\vspace{1em}
-    \end{block}
-  \end{column}
-\end{columns}
-
-\end{frame}
-
-
-\begin{frame}{学習システム一例（入力問題）}
-	\begin{figure}
-  \includegraphics[width=0.8\textwidth,height=0.85\textheight]{./ieice2026/Input.png}  
-  \caption{入力問題の例}
-  \label{Choice}
-\end{figure}
-
-\end{frame}
-\begin{frame}{学習システム一例（問題追加（グラフ描画））}
-	\begin{columns}
-		\begin{column}{0.48\textwidth}
-			\begin{figure}
-				\includegraphics[scale=0.3]{graph-edit1.png}
-				\caption{グラフ描画}
-			\end{figure}
-		\end{column}
-		\begin{column}{0.04\textwidth}
-			\centering
-			\vrule width 0.4pt height 0.8\textheight
-		\end{column}
-		\begin{column}{0.48\textwidth}
-			\begin{figure}
-				\includegraphics[scale=0.4]{graph-edit2.png}
-				\caption{確認画面}
-			\end{figure}
-		\end{column}
-	\end{columns}
-\end{frame}
-
-\section{今後の課題}
-\begin{frame}{今後の課題}
-
-\setbeamercolor{block title}{bg=purple!35, fg=black}
-\setbeamercolor{block body}{bg=purple!15, fg=black}
-
-% ---- 1つ目 ----
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.72\textwidth}
-    \begin{block}{問題・グラフの自動生成}
-      問題内容やグラフ構造を自動的に生成し，
-      学習の多様性を向上
-    \end{block}
-  \end{column}
-  \begin{column}{0.34\textwidth}
-    \centering
-    \includegraphics[width=0.5\linewidth]{AI.png}
-  \end{column}
-\end{columns}
-
-\vspace{0.4em}
-
-% ---- 2つ目 ----
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.72\textwidth}
-    \begin{block}{理解度分析}
-      学習履歴を用いて，
-      理解度やつまずきを分析
-    \end{block}
-  \end{column}
-  \begin{column}{0.34\textwidth}
-    \centering
-    \includegraphics[width=0.6\linewidth]{analysis.png}
-  \end{column}
-\end{columns}
-
-\vspace{0.4em}
-
-% ---- 3つ目 ----
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.72\textwidth}
-    \begin{block}{動機付けの強化}
-      ゲーム要素を導入し，
-      学習意欲の向上を図る
-    \end{block}
-  \end{column}
-  \begin{column}{0.34\textwidth}
-    \centering
-    \includegraphics[width=0.6\linewidth]{puzzule.png}
-  \end{column}
-\end{columns}
-
-\end{frame}
-\section{まとめ}
-\begin{frame}[label=sum]{まとめ}
-
-
-\begin{itemize}
-	\setlength{\leftskip}{-2em}
-  \setlength{\parskip}{0.5em}
-  \item 木幅・木分解は，一般グラフを「木に近い構造」として捉えるための重要な概念である.
-  \item 定義理解の難しさに着目し，問題演習とインタラクティブ操作を通じた学習支援システムを構築した.
-  \item 視覚的・操作的な学習により，木幅・木分解の直感的理解を支援できると考えられる.
+    \item 20640サンプル
+    \item 8個の説明変数（数値）
+    \item 目的変数：住宅価格
 \end{itemize}
 
+\textbf{主な特徴量}
+
+\begin{itemize}
+    \item MedInc：収入の中央値
+    \item HouseAge：住宅の築年数
+    \item AveRooms：平均部屋数
+    \item AveBedrms：平均寝室数
+    \item Population：人口
+    \item AveOccup：平均世帯人数
+    \item Latitude：緯度
+    \item Longitude：経度
+\end{itemize}
+        \end{column}
+        \begin{column}{0.75\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[width=0.75\textwidth]{ex6.png}
+                \caption{木の大きさ3の場合の回帰木}
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+
 \end{frame}
-\section{参考文献}
-\begin{frame}[allowframebreaks]{参考文献}
-	\renewcommand{\bibsection}{} % natbibの見出し出力を無効化する
-  \footnotesize
-	\bibliographystyle{plainnat}
-  \bibliography{refs}
+\begin{frame}{モデル評価結果}
+\vspace{1em}
+\small
+
+\begin{columns}
+
+% ================= 左：R2 =================
+\begin{column}{0.5\textwidth}
+\centering
+\textbf{交差確認による決定係数を用いた評価}
+
+\begin{table}
+\centering
+\begin{tabular}{c|c}
+\hline
+モデル & R² \\
+\hline
+線形回帰 & 0.61 (+/- 0.02) \\
+回帰木 (depth=2) & 0.44 (+/- 0.01) \\
+回帰木 (depth=3) & 0.52 (+/- 0.02) \\
+回帰木 (depth=6) & 0.64 (+/- 0.02) \\
+回帰木 (depth=10)& 0.69 (+/- 0.02)\\
+回帰木 (depth=15)& 0.64 (+/- 0.03)\\
+回帰木 (depth=20)& 0.62 (+/- 0.03)\\
+\hline
+\end{tabular}
+\end{table}
+
+\end{column}
+
+% ================= 右：MSE =================
+\begin{column}{0.5\textwidth}
+\centering
+\textbf{ひとつ抜き法による二乗誤差を用いた評価}
+
+\begin{table}
+\centering
+\begin{tabular}{c|c}
+\hline
+モデル & MSE \\
+\hline
+線形回帰 & -0.53 \\
+回帰木 (depth=2) & -0.74 \\
+回帰木 (depth=3) & -0.64 \\
+回帰木 (depth=6) & -0.48 \\
+回帰木 (depth=10)& -0.41\\
+回帰木 (depth=15)& -0.47\\
+回帰木 (depth=20)& -0.51\\
+\hline
+\end{tabular}
+\end{table}
+
+\end{column}
+
+\end{columns}
+<考察>
+
+\begin{itemize}
+    \item 回帰木は深さにより性能が大きく変化し，適切な深さで最も良い性能を示した.
+    \item 深すぎる場合は性能が頭打ちまたは低下し，過学習の影響が見られる.
+    \item モデルの複雑さには最適なバランスが存在する.
+\end{itemize}
 \end{frame}
+
 
 \end{document}

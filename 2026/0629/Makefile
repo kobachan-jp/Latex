@@ -1,7 +1,13 @@
-TARGET = seminar
+TEX=seminar
 
 all:
-	latexmk -lualatex $(TARGET).tex
+	lualatex $(TEX).tex
+	lualatex $(TEX).tex
 
 clean:
-	rm -f *.aux *.log *.bbl *.blg *.toc *.out *.lof *.lot *.fdb_latexmk *.fls *.nav *.snm
+	rm -f *.aux *.log *.nav *.snm *.toc *.out *.out *.vrb
+
+show:
+	evince $(TEX).pdf &
+
+full: all clean show
