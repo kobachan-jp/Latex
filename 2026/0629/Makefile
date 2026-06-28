@@ -8,6 +8,6 @@ clean:
 	rm -f *.aux *.log *.nav *.snm *.toc *.out *.out *.vrb
 
 show:
-	evince $(TEX).pdf &
+	powershell.exe -NoProfile -Command "Invoke-Item '`wslpath -w $(TEX).pdf`'" &
 
 full: all clean show

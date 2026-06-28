@@ -120,9 +120,9 @@
 \section{10.2 バギング（bagging）}
 % =========================
 \begin{frame}{10.2 バギング（bagging）}
-異なる振る舞いをする識別器を複数作成. ＝　異なった学習データを複数用意.\\
-\vspace{0.5em}
 \textbf{バギング（bagging）}\\
+「学習データを異なるものにすれば,異なる識別器を作ることができる」というアイディア.\\
+\vspace{0.5em}
 学習データから\textbf{復元抽出}することで,元のデータと同じサイズの独立なデータ集合を複数作成し,
 各々のデータ集合に対して同じアルゴリズムで識別器を作成.
     \begin{figure}
@@ -132,444 +132,201 @@
 \end{frame}
 
 \begin{frame}{復元抽出とは}
-    
-\end{frame}
-\end{document}
-
-\begin{frame}{不純度の計算例}
-
-\begin{columns}
-
-% ---------------- 左側 ----------------
-\begin{column}{0.45\textwidth}
-
-\begin{table}
-\centering
-犬と猫のデータセット
-\begin{tabular}{c|c}
-\hline
-データ番号 & クラス \\
-\hline
-1 & 犬 \\
-2 & 猫 \\
-3 & 犬 \\
-4 & 猫 \\
-5 & 猫 \\
-6 & 猫 \\
-7 & 犬 \\
-8 & 猫 \\
-9 & 猫 \\
-10 & 猫 \\
-\hline
-\end{tabular}
-\end{table}
-
-\end{column}
-
-% ---------------- 右側 ----------------
-\begin{column}{0.55\textwidth}
-
-犬：3匹, 猫：7匹
-
-\[
-N(\mathrm{dog}) = \frac{3}{10},　　
-N(\mathrm{cat}) = \frac{7}{10}
-\]
-
-\begin{align*}
-G &= 1 -
-\left(
-\left(\frac{3}{10}\right)^2
-+
-\left(\frac{7}{10}\right)^2
-\right)
-\\
-&= 0.42
-\end{align*}
-
-\end{column}
-
-\end{columns}
-
+\textbf{復元抽出}\\
+取り出したデータを記録しておいて、またもとに戻す抽出法.\\
+この方法では同じデータが何回も取り出されることがある一方,\ 1回も取り出されないデータもある程度出現.\\
+\vspace{1em}
+データ集合の要素数を$N$とする.
+このデータ集合のあるデータが,復元抽出後のデータ集合に含まれない確率は,$(1-1/N)^N$となる.\\
+例）$N=100$の時：$(1−0.01)^{100}=0.366$, \quad$N\to\infty$の時：$1/e\fallingdotseq 0.368$\\
+\vspace{1em}
+ もとのデータの約 $1/3$が含まれないデータができる.\\
+ 少しデータが異なるだけで異なる識別器になるように,識別器を作成するアルゴリズムは不安定（データの違いに敏感）な方が良いとされる.\\
+ 例）枝刈りしない決定木
 \end{frame}
 
-\begin{frame}{CARTにおけるノード選択}
-
-\begin{itemize}
-    \item 不純度の改善度 $\Delta G$ が最大となるノードを選択.
-    \item これを再帰的に繰り返す.
-\end{itemize}
-
-\vspace{5mm}
-
-改善度$\Delta G$：
-\begin{align}
-\Delta G(D)
-&= G(D) - P_L \cdot G(D_L) - P_R \cdot G(D_R)
-\tag{6.13}
-\end{align}
-\vspace{3mm}
-
-\begin{itemize}
-    \item $D$：あるノードに属するデータの全体
-    \item $D_L$ ：左の部分木のデータの全体,\quad $D_R$ ：右の部分木のデータの全体
-    \item $P_L$ ：$D_L$に属するデータ数の割合,\quad $P_R$ ：$D_R$に属するデータ数の割合
-\end{itemize}
-
-\end{frame}
-
-\begin{frame}{改善度の計算例}
-    \vspace{1em}
-    % ----- 1ページ目：親ノードの計算 -----
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \centering
-            \includegraphics[width=0.8\textwidth]{pattern1.png}
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \centering
-            \includegraphics[width=0.8\textwidth]{pattern2.png}
-        \end{column}
-    \end{columns}
-
-    \vspace{3mm}
-    親ノードの不純度：
-    \[
-    G(D) = 1 - \left( \left(\frac{40}{80}\right)^2 + \left(\frac{40}{80}\right)^2 \right) = 0.5
-    \]
-
-\end{frame}
-
-    % ----- 2ページ目：パターン1の計算 -----
-    \begin{frame}{改善度の計算例（パターン1）}
-        \vspace{2em}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \centering
-            \includegraphics[width=0.8\textwidth]{pattern1.png}
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            $D_L=(30,10) \quad D_R=(10,30) $
-            \[
-            \begin{aligned}
-            G(D_L) &= 1 - \left( \left(\frac{30}{40}\right)^2 + \left(\frac{10}{40}\right)^2 \right) = 0.375 \\
-            G(D_R) &= 1 - \left( \left(\frac{10}{40}\right)^2 + \left(\frac{30}{40}\right)^2 \right) = 0.375
-            \end{aligned}
-            \]
-            
-            \[
-            \begin{aligned}
-            \Delta G(D) &= 0.5 - \frac{40}{80}\times0.375 - \frac{40}{80}\times0.375 \\
-            &= 0.125
-            \end{aligned}
-            \]
-        \end{column}
-    \end{columns}
-\end{frame}
-
-    % ----- 3ページ目：パターン2の計算 -----
-    \begin{frame}{改善度の計算例（パターン2）}
-        \vspace{2em}
-    \begin{columns}
-        \begin{column}{0.5\textwidth}
-            \centering
-            \includegraphics[width=0.8\textwidth]{pattern2.png}
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            $D_L=(20,40) \quad D_R=(20,0) $
-            \[
-            \begin{aligned}
-            G(D_L) &= 1 - \left( \left(\frac{20}{60}\right)^2 + \left(\frac{40}{60}\right)^2 \right) = 0.444 \\[2mm]
-            G(D_R) &= 1 - \left( 1^2 + 0^2 \right) = 0
-            \end{aligned}
-            \]
-            \[
-            \begin{aligned}
-            \Delta G(D) &= 0.5 - \frac{60}{80}\times0.444 - \frac{20}{80}\times0 \\
-            &= 0.167
-            \end{aligned}
-            \]
-        \end{column}
-    \end{columns}
-
-結果\\
-パターン1：$\Delta G(D) = 0.125$,\,パターン2：$\Delta G(D) = 0.167$\\
-パターン2が分割の条件として相応しい.
-\end{frame}
-
-\begin{frame}{CARTを回帰問題に用いる場合}
-    分類基準をジニ不純度$G$ではなく,データの散らばり$SS$を用いる.\\
-    $SS$の減り方$\Delta SS$が最大になるものを選ぶ.\\
-    \vspace{0.5em}
-    データDの散らばり$SS(D)$：
-    \begin{equation}
-    SS(D) = \sum_{y_i \in D}(y_i -\tilde{y})^2
-\tag{6.14}
-\end{equation}
-$SS$の減り方$\Delta SS$：
-    \begin{align}
-\Delta SS
-&= SS(D) - P_L \cdot SS(D_L) - P_R \cdot SS(D_R)
-\tag{6.15}
-\end{align}
-$\tilde{y}$：$D$に関するデータの平均値\\
-したがって,式(6.14)はデータDの分散なので式(6.15)の基準は,分割後の分散が最小となるような分割を求めている.
-\end{frame}
-
-\section{例題6.4}
-\begin{frame}{例題6.4}
-    例題6.4：WekaのREPTreeを用いてcpu.arffから回帰木を作成せよ．\\
-    \vspace{0.5em}
-    <設定>\quad Classifier：REPTree,\quad Test options：Cross-validation：Folds 209\\
-    \vspace{0.5em}
-    学習結果\\
-    \begin{columns}
-    \begin{column}{0.4\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width =1.1\textwidth]{example_tree.png}
-            \caption{木}
-        \end{figure}
-    \end{column}
-    \begin{column}{0.6\textwidth}
-         \begin{figure}
-        \centering
-        \includegraphics[width = 0.85\textwidth]{result1.png}
-        \caption{学習結果}
-    \end{figure}
-    \end{column}
-\end{columns}
-   
-\end{frame}
-
-\begin{frame}{例題6.4（性能評価）}
-    \begin{columns}
-    \begin{column}{0.5\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width = \textwidth]{linerRegression.png}
-            \caption{線形回帰の性能評価（例題6.1）}
-        \end{figure}
-    \end{column}
-    \begin{column}{0.5\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width = \textwidth]{result2.png}
-            \caption{回帰木の性能評価}
-        \end{figure}
-    \end{column}
-\end{columns}
-\end{frame}
-% =========================
-\section{6.7 モデル木}
-% =========================
-\begin{frame}{モデル木}
-    \textbf{モデル木}\\
-    \begin{itemize}
-        \setlength{\itemsep}{5mm}
-        \item 回帰木と線形回帰の双方のよいところをとった方法.
-        \item CARTはリーフの値が定数であったのに対して,モデル木はリーフの値を線形回帰式とする.
-        \item 回帰木と同じ考え方でデータの出力値が近い区間を切り出せる特徴を選び,データを分割.
-        \item 分割後のデータに対して線形回帰式を求める.
-    \end{itemize}
-\end{frame}
-
-\section{例題6.5}
-\begin{frame}{例題6.5}
-    例題6.5：WekaのM5Pアルゴリズムを用いて,cpu.arffからモデル木を作成せよ.\\
-    <設定>\quad Classifier：M5P,\quad Test options：Cross-validation：Folds 209\\
-    学習結果：回帰式はLM1～LM5までの5種類が得られる.
-    
-    \begin{columns}
-    \begin{column}{0.4\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[height=0.75\textheight]{exsample6_5.png}
-            \caption{学習結果}
-        \end{figure}
-    \end{column}
-    \begin{column}{0.6\textwidth}
-         \begin{figure}
-        \centering
-        \includegraphics[width = 0.8\textwidth]{tree6_5.png}
-        \caption{木}
-    \end{figure}
-    \end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{例題6.5（性能評価の比較）}
-    \begin{columns}
-    \begin{column}{0.35\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width = \textwidth]{linerRegression.png}
-            \caption{線形回帰（例題6.1）}
-        \end{figure}
-    \end{column}
-    \begin{column}{0.35\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width = \textwidth]{result2.png}
-            \caption{回帰木（例題6.4）}
-        \end{figure}
-    \end{column}
-    \begin{column}{0.35\textwidth}
-        \begin{figure}
-            \centering
-            \includegraphics[width = \textwidth]{result6_5.png}
-            \caption{モデル木（例題6.5）}
-        \end{figure}
-    \end{column}
-\end{columns}
-\begin{itemize}
-    \item モデル木は,線形回帰と回帰木のよいところをとったアルゴリズムを用いる.\\
-          $\Longrightarrow$ 他２つに比べてよい値が出ている.
-    \item モデル木の利点：\\
-          特定の要因によって振る舞いが異なるデータを分割.それぞれに対応する規則性を発見し,その分割の要因を木構造で説明できる.\\
-          例：季節によって出力に影響を及ぼす要因が異なるデータ
-\end{itemize}
-\end{frame}
-
-\section{6.8 まとめ}
-
-\begin{frame}{6.8 まとめ}
-    \textbf{回帰問題への解法}
-    \begin{itemize}
-        \item 線形回帰
-        \item 回帰木
-        \item 区分線形問題として回帰へアプローチしたモデル木
-    \end{itemize}
+\begin{frame}{例題10.1}
+    WekaのBaggingアルゴリズムを用いて,iris.arffに対する識別器を作成せよ.ただし、組み合わせる識別器はJ48とする.\\
     \vspace{2em}
-    もっと滑らかな非線形関数を用いて回帰式を得たい.\\
-    $\Longrightarrow$データにフィットしすぎる（過学習）.\\
-    \vspace{0.5em}
-    第7章で説明するカーネル法を使って非線形空間に写像したあと,線形回帰を正規化項に入れながら学習するというアプローチが有効となる.
-\end{frame}
-
-\section{演習問題6.4}
-\begin{frame}[fragile]{演習問題6.4}
-    演習問題6.4\\
-    scikit-learnのDecisionTreeRegressorを用いて,bostonデータで回帰木を作成せよ.\\
-    その際,木の大きさを変えて,誤差の変化を観察せよ.\\
-    ※bostonデータは倫理問題で公開停止になったため,推奨されたcalifornia housingデータを使用.\\
-    \scriptsize
-    \vspace{-1em}
-    \begin{verbatim}
-
-import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.datasets import fetch_california_housing
-from sklearn.tree import DecisionTreeRegressor, plot_tree
-
-california = fetch_california_housing(as_frame=True)
-X = california.data
-y = california.target
-
-rt = DecisionTreeRegressor(max_depth=3)
-rt.fit(X, y)
-\end{verbatim}
-\end{frame}
-
-\begin{frame}{演習問題6.4}
     \begin{columns}
-        \begin{column}{0.35\textwidth}
-\scriptsize
-<California Housing データセット>\\
-\vspace{2mm}
-\begin{itemize}
-    \item 20640サンプル
-    \item 8個の説明変数（数値）
-    \item 目的変数：住宅価格
-\end{itemize}
-
-\textbf{主な特徴量}
-
-\begin{itemize}
-    \item MedInc：収入の中央値
-    \item HouseAge：住宅の築年数
-    \item AveRooms：平均部屋数
-    \item AveBedrms：平均寝室数
-    \item Population：人口
-    \item AveOccup：平均世帯人数
-    \item Latitude：緯度
-    \item Longitude：経度
-\end{itemize}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：Bagging（[meta]\to[Bagging]）
+                \item \quad Classifier(in Bagging)：J48
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+            \end{itemize}
         \end{column}
-        \begin{column}{0.75\textwidth}
+        \begin{column}{0.7\textwidth}
             \begin{figure}
                 \centering
-                \includegraphics[width=0.75\textwidth]{ex6.png}
-                \caption{木の大きさ3の場合の回帰木}
+                \includegraphics[height = 0.45\textheight]{acc10_1.png}
+                \caption*{実行結果}
             \end{figure}
         \end{column}
     \end{columns}
-
-
-\end{frame}
-\begin{frame}{モデル評価結果}
-\vspace{1em}
-\small
-
-\begin{columns}
-
-% ================= 左：R2 =================
-\begin{column}{0.5\textwidth}
-\centering
-\textbf{交差確認による決定係数を用いた評価}
-
-\begin{table}
-\centering
-\begin{tabular}{c|c}
-\hline
-モデル & R² \\
-\hline
-線形回帰 & 0.61 (+/- 0.02) \\
-回帰木 (depth=2) & 0.44 (+/- 0.01) \\
-回帰木 (depth=3) & 0.52 (+/- 0.02) \\
-回帰木 (depth=6) & 0.64 (+/- 0.02) \\
-回帰木 (depth=10)& 0.69 (+/- 0.02)\\
-回帰木 (depth=15)& 0.64 (+/- 0.03)\\
-回帰木 (depth=20)& 0.62 (+/- 0.03)\\
-\hline
-\end{tabular}
-\end{table}
-
-\end{column}
-
-% ================= 右：MSE =================
-\begin{column}{0.5\textwidth}
-\centering
-\textbf{ひとつ抜き法による二乗誤差を用いた評価}
-
-\begin{table}
-\centering
-\begin{tabular}{c|c}
-\hline
-モデル & MSE \\
-\hline
-線形回帰 & -0.53 \\
-回帰木 (depth=2) & -0.74 \\
-回帰木 (depth=3) & -0.64 \\
-回帰木 (depth=6) & -0.48 \\
-回帰木 (depth=10)& -0.41\\
-回帰木 (depth=15)& -0.47\\
-回帰木 (depth=20)& -0.51\\
-\hline
-\end{tabular}
-\end{table}
-
-\end{column}
-
-\end{columns}
-<考察>
-
-\begin{itemize}
-    \item 回帰木は深さにより性能が大きく変化し，適切な深さで最も良い性能を示した.
-    \item 深すぎる場合は性能が頭打ちまたは低下し，過学習の影響が見られる.
-    \item モデルの複雑さには最適なバランスが存在する.
-\end{itemize}
 \end{frame}
 
+\begin{frame}{三つの決定木の違い(Bagging)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result10_1.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    \begin{itemize}
+        \item 根のノードは全てpetalwidthで,その後もpetalwidthの別の値で分岐しているのが二つ.
+        \item 今回は,復元抽出でもデータの違いがあまり生じなかったため,学習結果の木もほとんど同じになった.
+    \end{itemize}
+\end{frame}
 
+\section{10.3 ランダムフォレスト（random forest）}
+\begin{frame}{10.3 ランダムフォレスト（random forest）}
+
+    バギング（Bagging）：元のデータ集合と約2/3のデータを共有.\\
+    \Rightarrow 元のデータのまとまりが良いと極端に異なる識別器が作成できない.\\
+    \vspace{0.5em}
+    \textbf{ランダムフォレスト（random forest）}\\
+    識別器の決定木を作るアルゴリズムを工夫して,結果が大きく異なるようにする方法.
+    \begin{enumerate}
+        \setlength{\itemsep}{3mm}
+        \item バギングと同様に,学習データから復元抽出して,同サイズのデータ集合を複数作成.
+        \item 各データ集合に対して,識別器として決定木を作成.
+        \begin{enumerate}
+            \item ノードでの分岐特徴を選択する時,全特徴から予め決められた数だけランダムに選択.\\
+                  （全特徴数を$d$とすると,選び出す特徴数は$\sqrt{d},\log_2 d$が多い.）
+            \item その中から最も分類能力の高い特徴（情報獲得量Gainなど）を選択.
+            \item これらをリーフが単一クラスの集合になるまで再帰的に行う.
+        \end{enumerate}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{通常の決定木との違い}
+    \textbf{通常の決定木}\\
+    リーフのデータ数が一定値以下になると,それ以上の成長と停止.または十分に伸ばした後に枝刈り.過学習しないように工夫を行う.\\
+    \vspace{0.5em}
+    \textbf{ランダムフォレスト}\\
+    意図的に過学習させ,強制的できるだけ異なる決定木を作成.
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.3]{10_4.png}
+        \caption*{図10.4 ランダムフォレストの考え方}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{例題10.2}
+    WekaのRaandomForestアルゴリズムを用いて,weather.numeric.arffに対する識別器を作成せよ.
+    \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：RandomForest（[trees]\to[RandomForest]）
+                \item \quad numFeatures(特徴数の指定)：0
+                \rightarrow（$\log_2$全特徴数）+ 1
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+                \item Test options : Use Training set
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.45\textheight]{result_10_2.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い（RandomForest）}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{compare10_2.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    \begin{itemize}
+        \item 全く違う木が作成できた.
+        \item (3/0)などからリーフが全て単一クラスの集合になっていることがわかる.
+    \end{itemize}
+\end{frame}
+
+\section{演習問題}
+
+\begin{frame}{演習問題10.1}
+    例題10.1を参考に,WekaのBaggingを用いてdiabetes.arffで識別を行え.識別器にはJ48(minNumObj=20),
+    学習する木の数(numlterations)は3,木を表示するオプション(printClassifiers)はTrueに設定して,学習された木がどの程度異なるか観察せよ.
+     \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+           \begin{itemize}
+                \footnotesize
+                \item Classifier：Bagging（[meta]\to[Bagging]）
+                \item \quad Classifier(in Bagging)：J48
+                \item \qquad minNumObj : 20
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.45\textheight]{acc_ex01.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い(演習10.1)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result_ex01.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    根のノードは全てplasで,その後もmassの別の値で分岐しているものがほとんど.\\
+    木の深さも葉の数も二つは同じとなり,似通った決定木になった.
+\end{frame}
+
+\begin{frame}{演習問題10.2}
+    例題10.2を参考に,WekaのRandomForestを用いてdiabetes.arffで識別を行え.学習する木の数(numlterations)は3,
+    木の最大の深さ(maxDepth)は3,木を表示するオプション(printClassifiers)はTrueに設定して,学習された木がどの程度異なるか観察せよ.
+     \vspace{1em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+           \begin{itemize}
+                \footnotesize
+                \item Classifier：RandomForest（[trees]\to[RandomForest]）
+                \item \quad numFeatures：0\\
+                \rightarrow（$\log_2$全特徴数）+ 1
+                \item \quad numlterations：3
+                \item \quad maxDepth：3
+                \item \quad printClassifiers：True
+                \item Test options : Use Training set
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.4\textheight]{acc_ex02.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い(演習10.2)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result_ex02.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    根のノードはplasであるものが二つあるが,その後の特徴が異なる.\\
+    演習10.1に比べて異なった決定木が得られた.
+\end{frame}
 \end{document}
+
