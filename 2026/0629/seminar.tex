@@ -89,10 +89,10 @@
     識別器の個数$L=11$,\ 誤り率$\epsilon=0.2$の場合のグラフ
     \begin{columns}
         \begin{column}{0.6\textwidth}
-            \begin{figure}
+        \begin{figure}
         \includegraphics[scale = 0.35]{10_2.png}
         \caption*{図10.2　$m$個の識別器が誤る確率}
-    \end{figure}
+        \end{figure}
         \end{column}
         \begin{column}{0.5\textwidth}
             \begin{itemize}
@@ -119,26 +119,22 @@
 % =========================
 \section{10.2 バギング（bagging）}
 % =========================
-\end{document}
-\begin{frame}{CART（classification and regression tree）}
-    \textbf{CART（classification and regression tree）}\\
-    木構造を二分木に限定し, 分類基準として\textbf{ジニ不純度（Gini impurity）}を用いた決定木.\\
-    \vspace{2em}
-    \textbf{ジニ不純度（Gini impurity）}\\
-    データセットの不純度（多様性）を測る指標.\\
-    不純度（高）\Rightarrow データセットは複数のクラスに均等に分布.\\
-    不純度（低）\Rightarrow データセットは一つのクラスに偏っている.\\
-    \vspace{0.5em}
-    不純度G：
-   \begin{equation}
-G = 1 - \sum_{j=1}^{c} N(j)^2
-\tag{6.12}
-\end{equation}
-    $N(j)$：データ中のクラス$j$の割合
+\begin{frame}{10.2 バギング（bagging）}
+異なる振る舞いをする識別器を複数作成. ＝　異なった学習データを複数用意.\\
+\vspace{0.5em}
+\textbf{バギング（bagging）}\\
+学習データから\textbf{復元抽出}することで,元のデータと同じサイズの独立なデータ集合を複数作成し,
+各々のデータ集合に対して同じアルゴリズムで識別器を作成.
+    \begin{figure}
+        \includegraphics[scale = 0.3]{10_3.png}
+        \caption*{図10.3　バギング}
+    \end{figure}
+\end{frame}
 
-    
+\begin{frame}{復元抽出とは}
     
 \end{frame}
+\end{document}
 
 \begin{frame}{不純度の計算例}
 
