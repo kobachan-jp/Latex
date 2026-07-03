@@ -1,0 +1,380 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{luatexja} 
+\usepackage{luatexja-fontspec}
+\usepackage{comment}
+\usepackage{bm}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[numbers]{natbib}
+\usepackage{tikz}
+\usetheme{metropolis}
+\usefonttheme{default}
+%\usetheme{LightTheme}
+\setbeamertemplate{footline}[framenumber]
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{navigation symbols}{}
+\setlength{\baselineskip}{10pt}
+\setbeamertemplate{bibliography item}{}
+% プリアンブルに追加
+\setbeamercolor{block title}{bg=green!50, fg=black} % タイトル背景は薄緑、文字は黒
+\setbeamercolor{block body}{bg=green!10, fg=black}  % 本文背景も薄緑、文字は黒
+\setbeamertemplate{blocks}[rounded][shadow=false]     % 角丸にして影なし
+\begin{document}
+
+% タイトルフレーム
+\title{第13章\quad 系列データの認識（13.1\ ～ \ 13.2）}
+\subtitle{フリーソフトではじめる機械学習\\
+    \small{Python/Wekaで実践する理論とアルゴリズム}\ 第2版}
+\author{明治大学大学院\ 理工学研究科\ 情報科学専攻\ M1\ 小林紹子} % 必要に応じて変更・削除
+\date{\today}
+
+% ---------- タイトル ----------
+\frame{\titlepage}
+
+% ---------- 目次 ----------
+\begin{frame}{目次}
+    \tableofcontents
+\end{frame}
+% =========================
+\section{Introduction：系列データとは}
+% =========================
+
+\begin{frame}{系列データとは}
+    \textbf{系列データ}\\
+    個々の要素の間に\textbf{i.i.d.}の関係が成立しないもの.\\
+    \vspace{1em}
+    \textbf{i.i.d.（Independent and Identically Distributed）}\\
+    データの群の各要素が「お互いに無関係（独立）」であり,かつ「同じ確率分布から生成されている」という統計的・機械学習における最も基本的な前提条件.
+\end{frame}
+
+\section{13.1\ ラベル系列に対する認識}
+
+\begin{frame}{13.1\ ラベル系列に対する認識}
+    ラベル系列の識別問題は以下の3つのパターンに分類.
+    \begin{enumerate}
+        \setlength{\itemsep}{5mm}
+        \item 入力の系列長と出力の系列長が等しい問題.
+              \begin{itemize}
+                  \item 例）形態素解析処理（入力：単語列\to 出力：品詞列）.
+                  \item 系列ラベリング問題.
+              \end{itemize}
+        \item 入力の系列長にかかわらず, 出力の系列長が1である問題.
+              \begin{itemize}
+                  \item ひとまとまりの系列データを特定のクラスに認識する問題.
+                  \item 例）画像の分類,音声で入力された単語の識別.
+                  \item 系列認識問題.
+              \end{itemize}
+        \item 入力の系列長と出力の系列長の間に,明確な対応関係がない問題.
+              \begin{itemize}
+                  \item 例）連続音声認識.
+                  \item 系列変換問題.
+              \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\section{13.2 系列ラベリング問題ーCRFー}
+\begin{frame}{13.2 系列ラベリング問題ーCRFー}
+    \textbf{系列ラベリング問題}\\
+    ある系列xの各要素に適切なラベル列yを付与する問題.\\
+    \vspace{1em}
+    \textbf{識別器の構成案}\\
+    \begin{enumerate}
+        \setlength{\itemsep}{5mm}
+        \item 単純に一つの入力に対して一つのラベルを出力する識別器を順次適用.
+              \begin{itemize}
+                  \item 問題点：系列としての性質を捨ててしまう.
+                  \item 出力系列に並びによる依存関係があるため,個々の識別問題として扱うのは不適切.
+              \end{itemize}
+        \item 出力をまとめて,出力系列を一つのクラスとする.
+              \begin{itemize}
+                  \item 問題点：クラス数が膨大になる.
+                  \item 例）品詞10種類,20単語からなる文のラベル付け\to $10^{20}$種類の出力.
+              \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{系列ラベリング問題の例}
+    \begin{itemize}
+        \setlength{\itemsep}{5mm}
+        \item 形態素解析
+              \begin{itemize}
+                  \item 単語の系列を入力として,それぞれの単語に品詞を付ける.
+                  \item 言語の文法に従った並び方が要求される.（言語によって傾向が違う）
+
+              \end{itemize}
+        \item 固有表現抽出（チャンキング）
+              \begin{itemize}
+                  \item 複数の単語で一つの表現になっている場合があるため,その並びにラベルを付ける.
+                  \item 例（B：表現開始の単語,\ I：2単語目以降の表現, \ O：表現外の単語）
+                  \item 出力の並び方に一定の制約有り.
+              \end{itemize}
+    \end{itemize}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[scale=0.09]{13_1.png}
+                \caption*{図13.1\ 形態素解析}
+            \end{figure}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[scale=0.2]{13_2.png}
+                \caption*{図13.2\ 固有表現抽出（人の名前）}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+\end{document}
+
+\begin{frame}{識別器の個数$L=11$,\ 誤り率$\epsilon=0.2$の場合}
+    識別器の個数$L=11$,\ 誤り率$\epsilon=0.2$の場合のグラフ
+    \begin{columns}
+        \begin{column}{0.6\textwidth}
+            \begin{figure}
+                \includegraphics[scale = 0.35]{10_2.png}
+                \caption*{図10.2　$m$個の識別器が誤る確率}
+            \end{figure}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item 全体として誤った判定をする確率\\
+                      \quad ＝6個以上の識別器が誤る確率
+                \item 左の表より,約1.2％となる.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{理論上と現実の違い}
+    \begin{itemize}
+        \setlength{\itemsep}{5mm}
+        \item \textbf{理論上}：\\個々の識別器は誤り率20％の性能.\\
+              \Rightarrow それでも異なる識別器を11個集めれば誤り率1.2％の識別器ができる.\\
+        \item \textbf{現実}：\\誤りが「独立である」ということが難しいため,うまくいかない.\\
+              例）境界線付近にあるデータでは,多くの識別器が誤った結果を出す.\\
+              \rightarrow 多数決による誤りの減少が見込めない.\\
+    \end{itemize}
+    \centering
+    独立な識別器を作る工夫が必要となる.
+\end{frame}
+% =========================
+\section{10.2 バギング（bagging）}
+% =========================
+\begin{frame}{10.2 バギング（bagging）}
+    \textbf{バギング（bagging）}\\
+    「学習データを異なるものにすれば,異なる識別器を作ることができる」というアイディア.\\
+    \vspace{0.5em}
+    学習データから\textbf{復元抽出}することで,元のデータと同じサイズの独立なデータ集合を複数作成し,
+    各々のデータ集合に対して同じアルゴリズムで識別器を作成.
+    \begin{figure}
+        \includegraphics[scale = 0.3]{10_3.png}
+        \caption*{図10.3　バギング}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{復元抽出とは}
+    \textbf{復元抽出}\\
+    取り出したデータを記録しておいて、またもとに戻す抽出法.\\
+    この方法では同じデータが何回も取り出されることがある一方,\ 1回も取り出されないデータもある程度出現.\\
+    \vspace{1em}
+    データ集合の要素数を$N$とする.
+    このデータ集合のあるデータが,復元抽出後のデータ集合に含まれない確率は,$(1-1/N)^N$となる.\\
+    例）$N=100$の時：$(1−0.01)^{100}=0.366$, \quad$N\to\infty$の時：$1/e\fallingdotseq 0.368$\\
+    \vspace{1em}
+    もとのデータの約 $1/3$が含まれないデータができる.\\
+    少しデータが異なるだけで異なる識別器になるように,識別器を作成するアルゴリズムは不安定（データの違いに敏感）な方が良いとされる.\\
+    例）枝刈りしない決定木
+\end{frame}
+
+\begin{frame}{例題10.1}
+    WekaのBaggingアルゴリズムを用いて,iris.arffに対する識別器を作成せよ.ただし、組み合わせる識別器はJ48とする.\\
+    \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：Bagging（[meta]\to[Bagging]）
+                \item \quad Classifier(in Bagging)：J48
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.45\textheight]{acc10_1.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い(Bagging)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result10_1.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    \begin{itemize}
+        \item 根のノードは全てpetalwidthで,その後もpetalwidthの別の値で分岐しているのが二つ.
+        \item 今回は,復元抽出でもデータの違いがあまり生じなかったため,学習結果の木もほとんど同じになった.
+    \end{itemize}
+\end{frame}
+
+\section{10.3 ランダムフォレスト（random forest）}
+\begin{frame}{10.3 ランダムフォレスト（random forest）}
+
+    バギング（Bagging）：元のデータ集合と約2/3のデータを共有.\\
+    \Rightarrow 元のデータのまとまりが良いと極端に異なる識別器が作成できない.\\
+    \vspace{0.5em}
+    \textbf{ランダムフォレスト（random forest）}\\
+    識別器の決定木を作るアルゴリズムを工夫して,結果が大きく異なるようにする方法.
+    \begin{enumerate}
+        \setlength{\itemsep}{3mm}
+        \item バギングと同様に,学習データから復元抽出して,同サイズのデータ集合を複数作成.
+        \item 各データ集合に対して,識別器として決定木を作成.
+              \begin{enumerate}
+                  \item ノードでの分岐特徴を選択する時,全特徴から予め決められた数だけランダムに選択.\\
+                        （全特徴数を$d$とすると,選び出す特徴数は$\sqrt{d},\log_2 d$が多い.）
+                  \item その中から最も分類能力の高い特徴（情報獲得量Gainなど）を選択.
+                  \item これらをリーフが単一クラスの集合になるまで再帰的に行う.
+              \end{enumerate}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{通常の決定木との違い}
+    \textbf{通常の決定木}\\
+    リーフのデータ数が一定値以下になると,それ以上の成長と停止.または十分に伸ばした後に枝刈り.過学習しないように工夫を行う.\\
+    \vspace{0.5em}
+    \textbf{ランダムフォレスト}\\
+    意図的に過学習させ,強制的できるだけ異なる決定木を作成.
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.3]{10_4.png}
+        \caption*{図10.4 ランダムフォレストの考え方}
+    \end{figure}
+\end{frame}
+
+\begin{frame}{例題10.2}
+    WekaのRaandomForestアルゴリズムを用いて,weather.numeric.arffに対する識別器を作成せよ.
+    \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：RandomForest（[trees]\to[RandomForest]）
+                \item \quad numFeatures(特徴数の指定)：0
+                      \rightarrow（$\log_2$全特徴数）+ 1
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+                \item Test options : Use Training set
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.45\textheight]{result_10_2.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い（RandomForest）}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{compare10_2.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    \begin{itemize}
+        \item 全く違う木が作成できた.
+        \item (3/0)などからリーフが全て単一クラスの集合になっていることがわかる.
+    \end{itemize}
+\end{frame}
+
+\section{演習問題}
+
+\begin{frame}{演習問題10.1}
+    例題10.1を参考に,WekaのBaggingを用いてdiabetes.arffで識別を行え.識別器にはJ48(minNumObj=20),
+    学習する木の数(numlterations)は3,木を表示するオプション(printClassifiers)はTrueに設定して,学習された木がどの程度異なるか観察せよ.
+    \vspace{2em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：Bagging（[meta]\to[Bagging]）
+                \item \quad Classifier(in Bagging)：J48
+                \item \qquad minNumObj : 20
+                \item \quad numlterations(識別器の数)：3
+                \item \quad printClassifiers：True
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.45\textheight]{acc_ex01.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い(演習10.1)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result_ex01.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    根のノードは全てplasで,その後もmassの別の値で分岐しているものがほとんど.\\
+    木の深さも葉の数も二つは同じとなり,似通った決定木になった.
+\end{frame}
+
+\begin{frame}{演習問題10.2}
+    例題10.2を参考に,WekaのRandomForestを用いてdiabetes.arffで識別を行え.学習する木の数(numlterations)は3,
+    木の最大の深さ(maxDepth)は3,木を表示するオプション(printClassifiers)はTrueに設定して,学習された木がどの程度異なるか観察せよ.
+    \vspace{1em}
+    \begin{columns}
+        \begin{column}{0.4\textwidth}
+            設定
+            \begin{itemize}
+                \footnotesize
+                \item Classifier：RandomForest（[trees]\to[RandomForest]）
+                \item \quad numFeatures：0\\
+                      \rightarrow（$\log_2$全特徴数）+ 1
+                \item \quad numlterations：3
+                \item \quad maxDepth：3
+                \item \quad printClassifiers：True
+                \item Test options : Use Training set
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.7\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[height = 0.4\textheight]{acc_ex02.png}
+                \caption*{実行結果}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{三つの決定木の違い(演習10.2)}
+    \begin{figure}
+        \centering
+        \includegraphics[width = \textwidth]{result_ex02.png}
+        \caption*{出力された３つの決定木}
+    \end{figure}
+    根のノードはplasであるものが二つあるが,その後の特徴が異なる.\\
+    演習10.1に比べて異なった決定木が得られた.
+\end{frame}
+\end{document}
+
